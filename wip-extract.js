@@ -49,17 +49,14 @@ function buildWorkRecords(records, numbers, employees, period, type = "仕掛", 
     if (type === "応援") {
       const departmentPatterns = departmentNumbers?.departments?.[String(record.department || "")]?.support || [];
       const commonPatterns = departmentNumbers?.globalSupport || [];
-      const patterns = [...departmentPatterns, ...commonPatterns];
+      const patterns = [...departmentPatterns, ...commonPatterns.filter(pattern => pattern !== "Y")];
       const candidates = [estimate, process].filter(Boolean);
-      const registered = candidates.some(candidate =>
-        patterns.some(pattern => matchesSupportNumber(String(pattern), candidate)));
-      if (registered) {
-        for (const pattern of patterns) {
-          if (candidates.some(candidate => matchesSupportNumber(String(pattern), candidate))) usedNumbers.add(pattern);
-        }
-        continue;
-      }
-      if (!estimate && process.startsWith("Y")) continue;
+      const matchingPatterns = patterns.filter(pattern =>
+        candidates.some(candidate => matchesSupportNumber(String(pattern), candidate)));
+      const matchesCommonY = commonPatterns.includes("Y") && !estimate && process.startsWith("Y");
+      for (const pattern of matchingPatterns) usedNumbers.add(pattern);
+      if (matchesCommonY) usedNumbers.add("Y");
+      if (matchingPatterns.length || matchesCommonY) continue;
       matched = estimate || process;
     } else {
       matched = numberSet.has(estimate) ? estimate : numberSet.has(process) ? process : null;
