@@ -22,7 +22,7 @@ function createSheet(workbook, report, detail, outputDate) {
   for (const warning of report.warnings) sheet.addRow([warning]);
   sheet.addRow([]);
   const source = detail ? report.rows : report.summary;
-  if (!detail) {
+  if (!detail && report.type !== "応援") {
     sheet.addRow([...headings, ...fields.map(x => x[1])]);
     for (const row of source) {
       const excelRow = sheet.addRow([row.estimate, ...fields.map(([key]) => row[key])]);

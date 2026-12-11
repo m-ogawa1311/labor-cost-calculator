@@ -302,7 +302,7 @@ function renderReport(report) {
     section.append(heading);
     for (const warning of report.warnings) section.append(node("p", warning, "error"));
     const source = detail ? report.rows : report.summary;
-    if (!detail) {
+    if (!detail && report.type !== "応援") {
       section.append(reportTable(source, false));
       root.append(section);
       continue;

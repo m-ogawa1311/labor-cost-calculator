@@ -45,6 +45,31 @@ test("社員・番号ごとの内訳と番号ごとの一覧集計を分けて�
   assert.equal(calculate(fixture(), 2026, 12, "応援").rows[0].hours, 15);
 });
 
+test("応援一覧は課と番号ごとに集計し、仕掛一覧は課をまたいで集計する", async () => {
+  const data = upsert(fixture(), "work", [
+    { type: "応援", year: 2026, month: 12, day: 1, employee: "002", estimate: "A", hours: 5 },
+    { type: "応援", year: 2026, month: 12, day: 1, employee: "003", estimate: "A", hours: 20 },
+    { type: "応援", year: 2026, month: 12, day: 1, employee: "003", estimate: "B", hours: 10 },
+    { type: "仕掛", year: 2026, month: 12, day: 1, employee: "003", estimate: "A", hours: 10 }
+  ]);
+  const report = calculate(data, 2026, 12, "応援");
+  assert.deepEqual(report.summary.map(row => [row.departmentId, row.department, row.estimate, row.hours, row.total]), [
+    ["01", "機工", "A", 20, 2720],
+    ["02", "電気", "A", 20, 2720],
+    ["02", "電気", "B", 10, 1360]
+  ]);
+  assert.equal(calculate(data, 2026, 12, "仕掛").summary.find(row => row.estimate === "A").hours, 40);
+
+  const workbook = new ExcelJS.Workbook();
+  await workbook.xlsx.load(await createWorkbook(report));
+  const rows = workbook.getWorksheet("応援一覧").getRows(1, workbook.getWorksheet("応援一覧").rowCount);
+  const contents = rows.map(row => [row.getCell(1).value, row.getCell(10).value]);
+  assert.deepEqual(contents.filter(([value]) => ["機工", "電気", "A", "B", "合計"].includes(value)), [
+    ["機工", null], ["A", 2720], ["合計", 2720],
+    ["電気", null], ["A", 2720], ["B", 1360], ["合計", 4080]
+  ]);
+});
+
 test("就労時間を課・見積番号別に合算し、区分と対象年月を分ける", () => {
   const data = upsert(fixture(), "work", [
     { type: "仕掛", year: 2026, month: 12, day: 3, employee: "003", estimate: "A", hours: 2.3456 }

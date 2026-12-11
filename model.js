@@ -261,8 +261,11 @@ function calculate(data, year, month, type) {
   rows.sort((a, b) => a.departmentId.localeCompare(b.departmentId, "ja", { numeric: true }) || a.employeeId.localeCompare(b.employeeId, "ja", { numeric: true }) || a.estimate.localeCompare(b.estimate, "ja", { numeric: true }));
   const grouped = new Map();
   for (const row of rows) {
-    const key = row.estimate;
-    if (!grouped.has(key)) grouped.set(key, { estimate: row.estimate, hoursUnits: 0, ...Object.fromEntries(costKeys.map(k => [k, 0])), total: 0, unit: 0 });
+    const key = type === "応援" ? JSON.stringify([row.departmentId, row.estimate]) : row.estimate;
+    if (!grouped.has(key)) grouped.set(key, {
+      ...(type === "応援" ? { departmentId: row.departmentId, department: row.department } : {}),
+      estimate: row.estimate, hoursUnits: 0, ...Object.fromEntries(costKeys.map(k => [k, 0])), total: 0, unit: 0
+    });
     const target = grouped.get(key);
     target.hoursUnits += Math.round(row.hours * 10000);
     if (!Number.isSafeInteger(target.hoursUnits)) throw new Error("就労時間の合計が大きすぎます。入力値を確認してください。");
@@ -272,7 +275,8 @@ function calculate(data, year, month, type) {
     if (!Number.isSafeInteger(target.total) || !Number.isSafeInteger(target.unit) || costKeys.some(k => !Number.isSafeInteger(target[k]))) throw new Error("集計結果が大きすぎます。入力値を確認してください。");
   }
   const summary = [...grouped.values()].map(row => ({ ...row, hours: row.hoursUnits / 10000 }));
-  summary.sort((a, b) => a.estimate.localeCompare(b.estimate, "ja", { numeric: true }));
+  summary.sort((a, b) => (type === "応援" ? a.departmentId.localeCompare(b.departmentId, "ja", { numeric: true }) : 0) ||
+    a.estimate.localeCompare(b.estimate, "ja", { numeric: true }));
   const warnings = [];
   for (const employee of new Set(rows.map(row => row.employeeId))) {
     const totalUnits = data.work.filter(item => item.year === year && item.month === month && item.employee === employee)
