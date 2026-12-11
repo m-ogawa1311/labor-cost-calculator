@@ -69,6 +69,21 @@ test("応援除外番号は課別と全課共通を併用できる", () => {
   ]);
 });
 
+test("見積番号がないY始まりの工程番号だけを応援集計から除外する", () => {
+  const records = [
+    { date: "2026-12-01", employee: "山田 太郎", estimate: "", process: "Y1234", hours: 2 },
+    { date: "2026-12-02", employee: "山田 太郎", estimate: "  ", process: " Y5678 ", hours: 3 },
+    { date: "2026-12-03", employee: "山田 太郎", estimate: "12345", process: "Y1234", hours: 4 },
+    { date: "2026-12-04", employee: "山田 太郎", estimate: "", process: "A1234", hours: 5 },
+    { date: "2026-12-05", employee: "山田 太郎", estimate: "Y9999", process: "", hours: 6 }
+  ];
+  assert.deepEqual(buildWorkRecords(records, [], employees, period, "応援").work.map(item => [item.estimate, item.hours]), [
+    ["12345", 4], ["A1234", 5], ["Y9999", 6]
+  ]);
+  assert.deepEqual(buildWorkRecords(records, ["Y1234"], employees, period, "仕掛").work.map(item => item.hours), [2, 4]);
+  assert.equal(buildMonthlyTotals(records, employees, period)[0].hours, 20);
+});
+
 test("見積・工程番号の一致で区分付きの就労時間を作り、不一致を報告する", () => {
   const records = [
     { date: "2026-12-01", employee: "山田 太郎", estimate: "12345", process: "01", hours: 2.5 },

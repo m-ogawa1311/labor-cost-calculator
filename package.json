@@ -1,6 +1,6 @@
 {
   "name": "labor-cost-calculator",
-  "version": "1.7.9",
+  "version": "1.7.10",
   "description": "仕掛・応援労務費計算／日報就労時間抽出",
   "private": true,
   "main": "main.js",

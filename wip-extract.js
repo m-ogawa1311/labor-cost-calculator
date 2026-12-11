@@ -59,6 +59,7 @@ function buildWorkRecords(records, numbers, employees, period, type = "仕掛", 
         }
         continue;
       }
+      if (!estimate && process.startsWith("Y")) continue;
       matched = estimate || process;
     } else {
       matched = numberSet.has(estimate) ? estimate : numberSet.has(process) ? process : null;
