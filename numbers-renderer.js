@@ -45,7 +45,8 @@ function renderList(listId, field, numbers, department = null) {
 function renderLists() {
   const entry = allNumbers[$("period").value] || {};
   renderList("wip-list", "wip", entry.wip || []);
-  const supportEntry = allNumbers.supportExclusions || {};
+  const supportEntry = entry;
+  $("support-migration").hidden = !allNumbers.supportExclusions;
   const department = $("support-department").value;
   if (department === "__common__") {
     renderList("support-list", "support", supportEntry.support || [], department);
@@ -94,6 +95,26 @@ hookForm("support-form", "support-input", "support", "応援", "support-departme
 $("support-department").addEventListener("change", () => {
   setStatus("");
   renderLists();
+});
+$("migrate-support").addEventListener("click", async () => {
+  try {
+    allNumbers = await window.numbersApi.migrateSupport($("period").value);
+    renderLists();
+    setStatus("従来の応援除外番号を対象年月に移行しました。");
+  } catch (error) {
+    setStatus(error.message || String(error), true);
+  }
+});
+$("copy-support").addEventListener("click", async () => {
+  try {
+    const copied = await window.numbersApi.copyPreviousSupport($("period").value);
+    if (!copied) return;
+    allNumbers = copied;
+    renderLists();
+    setStatus("前月の応援除外番号をコピーしました。");
+  } catch (error) {
+    setStatus(error.message || String(error), true);
+  }
 });
 Promise.all([window.numbersApi.getPeriod(), window.numbersApi.get(), window.numbersApi.getDepartments()]).then(([period, saved, loadedDepartments]) => {
   $("period").value = localMonth(period);

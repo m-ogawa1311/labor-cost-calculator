@@ -6,7 +6,8 @@ const { csvRecords } = require("./csv");
 const { createWorkbook } = require("./excel-export");
 const { createStore } = require("./store");
 const { extractDailyReports, profiles } = require("./parser");
-const { readSettings, writeSettings, readWipNumbers, writeWipNumbers } = require("./settings-store");
+const { readSettings, writeSettings, readWipNumbers, writeWipNumbers, validatePeriod,
+  migrateSupportNumbers, previousPeriod, copyPreviousSupport } = require("./settings-store");
 const { buildWorkRecords, buildMonthlyTotals } = require("./wip-extract");
 
 let store;
@@ -26,6 +27,7 @@ const tabDefinitions = [
 let mainWindow = null;
 const tabViews = new Map();
 let activeTab = "wip";
+let numbersQueue = Promise.resolve();
 const sharedPeriod = (() => {
   const now = new Date();
   return { year: now.getFullYear(), month: now.getMonth() + 1 };
@@ -46,6 +48,16 @@ function extractorSettingsPath() {
 
 function wipNumbersPath() {
   return path.join(app.getPath("userData"), "wip-numbers.json");
+}
+
+function modifyNumbers(action) {
+  const operation = numbersQueue.then(async () => action(await readWipNumbers(wipNumbersPath())));
+  numbersQueue = operation.then(() => undefined, () => undefined);
+  return operation;
+}
+
+function requireSupportMigration(numbers) {
+  if (numbers.supportExclusions) throw new Error("先に全期間共通の応援除外番号を対象年月に移行してください。");
 }
 
 function profileForDepartment(department) {
@@ -134,55 +146,76 @@ function registerExtractorHandlers() {
     validateNumbersTarget(period, field);
     const number = normalizeNumberInput(value);
     if (field === "support") validateSupportNumber(number, department);
-    const numbers = await readWipNumbers(wipNumbersPath());
-    const key = field === "support" ? "supportExclusions" : period;
-    const entry = { ...(numbers[key] || {}) };
-    if (field === "support" && department && department !== "__common__") {
-      const departments = { ...(entry.departments || {}) };
-      const departmentEntry = { ...(departments[department] || {}) };
-      const list = [...(departmentEntry.support || [])];
-      if (list.includes(number)) throw new Error("同じ番号が既に登録されています。");
-      list.push(number);
-      departments[department] = { support: list };
-      entry.departments = departments;
-    } else {
-      const list = [...(entry[field] || [])];
-      if (list.includes(number)) throw new Error("同じ番号が既に登録されています。");
-      list.push(number);
-      entry[field] = list;
-    }
-    numbers[key] = entry;
-    return writeWipNumbers(wipNumbersPath(), numbers);
+    return modifyNumbers(async numbers => {
+      if (field === "support") requireSupportMigration(numbers);
+      const entry = { ...(numbers[period] || {}) };
+      if (field === "support" && department && department !== "__common__") {
+        const departments = { ...(entry.departments || {}) };
+        const departmentEntry = { ...(departments[department] || {}) };
+        const list = [...(departmentEntry.support || [])];
+        if (list.includes(number)) throw new Error("同じ番号が既に登録されています。");
+        list.push(number);
+        departments[department] = { support: list };
+        entry.departments = departments;
+      } else {
+        const list = [...(entry[field] || [])];
+        if (list.includes(number)) throw new Error("同じ番号が既に登録されています。");
+        list.push(number);
+        entry[field] = list;
+      }
+      numbers[period] = entry;
+      return writeWipNumbers(wipNumbersPath(), numbers);
+    });
   });
 
   ipcMain.handle("numbers:remove", async (_event, period, field, value, department) => {
     validateNumbersTarget(period, field);
     const number = String(value ?? "").trim();
-    const numbers = await readWipNumbers(wipNumbersPath());
-    const key = field === "support" ? "supportExclusions" : period;
-    const entry = { ...(numbers[key] || {}) };
-    if (field === "support" && department && department !== "__common__") {
-      const departments = { ...(entry.departments || {}) };
-      const departmentEntry = { ...(departments[department] || {}) };
-      departmentEntry.support = (departmentEntry.support || []).filter(item => item !== number);
-      if (!departmentEntry.support.length) delete departmentEntry.support;
-      if (Object.keys(departmentEntry).length) departments[department] = departmentEntry;
-      else delete departments[department];
-      if (Object.keys(departments).length) entry.departments = departments;
-      else delete entry.departments;
-    } else {
-      entry[field] = (entry[field] || []).filter(item => item !== number);
-      if (!entry[field].length) delete entry[field];
-    }
-    if (Object.keys(entry).length) numbers[key] = entry;
-    else delete numbers[key];
-    return writeWipNumbers(wipNumbersPath(), numbers);
+    return modifyNumbers(async numbers => {
+      if (field === "support") requireSupportMigration(numbers);
+      const entry = { ...(numbers[period] || {}) };
+      if (field === "support" && department && department !== "__common__") {
+        const departments = { ...(entry.departments || {}) };
+        const departmentEntry = { ...(departments[department] || {}) };
+        departmentEntry.support = (departmentEntry.support || []).filter(item => item !== number);
+        if (!departmentEntry.support.length) delete departmentEntry.support;
+        if (Object.keys(departmentEntry).length) departments[department] = departmentEntry;
+        else delete departments[department];
+        if (Object.keys(departments).length) entry.departments = departments;
+        else delete entry.departments;
+      } else {
+        entry[field] = (entry[field] || []).filter(item => item !== number);
+        if (!entry[field].length) delete entry[field];
+      }
+      if (Object.keys(entry).length) numbers[period] = entry;
+      else delete numbers[period];
+      return writeWipNumbers(wipNumbersPath(), numbers);
+    });
+  });
+
+  ipcMain.handle("numbers:migrateSupport", (_event, period) => {
+    validatePeriod(period);
+    return modifyNumbers(numbers => writeWipNumbers(wipNumbersPath(), migrateSupportNumbers(numbers, period)));
+  });
+
+  ipcMain.handle("numbers:copyPreviousSupport", (event, period) => {
+    const previous = previousPeriod(period);
+    return modifyNumbers(async numbers => {
+      const copied = copyPreviousSupport(numbers, period);
+      const confirmation = await dialog.showMessageBox(ownerWindow(event.sender), {
+        type: "warning", buttons: ["コピーする", "キャンセル"], defaultId: 1, cancelId: 1,
+        message: `${previous} の応援除外番号を ${period} にコピーしますか？`,
+        detail: "全課共通とすべての課の登録を置き換えます。仕掛番号は変更されません。"
+      });
+      if (confirmation.response !== 0) return null;
+      return writeWipNumbers(wipNumbersPath(), copied);
+    });
   });
 }
 
 function validateNumbersTarget(period, field) {
   if (!["wip", "support"].includes(field)) throw new Error("区分が不正です。");
-  if (field === "wip" && (typeof period !== "string" || !/^\d{4}-\d{2}$/.test(period))) throw new Error("対象年月を指定してください。");
+  validatePeriod(period);
 }
 
 function normalizeNumberInput(value) {
@@ -205,15 +238,16 @@ async function buildReportInputs(year, month, type) {
     throw new Error("対象年月の日報が読み込まれていません。「日報読込」タブで日報を読み込んでください。");
   }
   const stored = await readWipNumbers(wipNumbersPath());
-  const numbers = stored[`${year}-${String(month).padStart(2, "0")}`]?.wip || [];
-  const supportExclusions = stored.supportExclusions || {};
+  if (type === "応援") requireSupportMigration(stored);
+  const monthEntry = stored[`${year}-${String(month).padStart(2, "0")}`] || {};
+  const numbers = monthEntry.wip || [];
   if (type !== "応援" && !numbers.length) {
     throw new Error("仕掛の見積・工程番号が未登録です。「仕掛・応援番号登録」タブで登録してください。");
   }
   const snapshot = await store.read();
   const matched = type === "応援"
     ? buildWorkRecords(lastExtract.records, [], snapshot.data.employees, lastExtract.period, type,
-      { departments: supportExclusions.departments || {}, globalSupport: supportExclusions.support || [] })
+      { departments: monthEntry.departments || {}, globalSupport: monthEntry.support || [] })
     : buildWorkRecords(lastExtract.records, numbers, snapshot.data.employees, lastExtract.period, type);
   const warnings = [];
   for (const item of matched.unmatchedEmployees) {
