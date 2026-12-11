@@ -135,7 +135,8 @@ function registerExtractorHandlers() {
     const number = normalizeNumberInput(value);
     if (field === "support") validateSupportNumber(number, department);
     const numbers = await readWipNumbers(wipNumbersPath());
-    const entry = { ...(numbers[period] || {}) };
+    const key = field === "support" ? "supportExclusions" : period;
+    const entry = { ...(numbers[key] || {}) };
     if (field === "support" && department && department !== "__common__") {
       const departments = { ...(entry.departments || {}) };
       const departmentEntry = { ...(departments[department] || {}) };
@@ -150,7 +151,7 @@ function registerExtractorHandlers() {
       list.push(number);
       entry[field] = list;
     }
-    numbers[period] = entry;
+    numbers[key] = entry;
     return writeWipNumbers(wipNumbersPath(), numbers);
   });
 
@@ -158,7 +159,8 @@ function registerExtractorHandlers() {
     validateNumbersTarget(period, field);
     const number = String(value ?? "").trim();
     const numbers = await readWipNumbers(wipNumbersPath());
-    const entry = { ...(numbers[period] || {}) };
+    const key = field === "support" ? "supportExclusions" : period;
+    const entry = { ...(numbers[key] || {}) };
     if (field === "support" && department && department !== "__common__") {
       const departments = { ...(entry.departments || {}) };
       const departmentEntry = { ...(departments[department] || {}) };
@@ -172,15 +174,15 @@ function registerExtractorHandlers() {
       entry[field] = (entry[field] || []).filter(item => item !== number);
       if (!entry[field].length) delete entry[field];
     }
-    if (Object.keys(entry).length) numbers[period] = entry;
-    else delete numbers[period];
+    if (Object.keys(entry).length) numbers[key] = entry;
+    else delete numbers[key];
     return writeWipNumbers(wipNumbersPath(), numbers);
   });
 }
 
 function validateNumbersTarget(period, field) {
-  if (typeof period !== "string" || !/^\d{4}-\d{2}$/.test(period)) throw new Error("対象年月を指定してください。");
   if (!["wip", "support"].includes(field)) throw new Error("区分が不正です。");
+  if (field === "wip" && (typeof period !== "string" || !/^\d{4}-\d{2}$/.test(period))) throw new Error("対象年月を指定してください。");
 }
 
 function normalizeNumberInput(value) {
@@ -202,21 +204,16 @@ async function buildReportInputs(year, month, type) {
   if (!lastExtract || lastExtract.period.year !== year || lastExtract.period.month !== month) {
     throw new Error("対象年月の日報が読み込まれていません。「日報読込」タブで日報を読み込んでください。");
   }
-  const field = type === "応援" ? "support" : "wip";
-  const stored = (await readWipNumbers(wipNumbersPath()))[`${year}-${String(month).padStart(2, "0")}`];
-  const numbers = stored && Array.isArray(stored[field]) ? stored[field] : [];
-  const departmentSupport = stored?.departments || {};
-  const supportPatterns = stored?.support || [];
-  if (type === "応援") {
-    // 応援帳票では課別登録番号を除外する。仕掛番号は使用しない。
-  } else if (!numbers.length) {
+  const stored = await readWipNumbers(wipNumbersPath());
+  const numbers = stored[`${year}-${String(month).padStart(2, "0")}`]?.wip || [];
+  const supportExclusions = stored.supportExclusions || {};
+  if (type !== "応援" && !numbers.length) {
     throw new Error("仕掛の見積・工程番号が未登録です。「仕掛・応援番号登録」タブで登録してください。");
   }
   const snapshot = await store.read();
-  const wipNumbers = stored && Array.isArray(stored.wip) ? stored.wip : [];
   const matched = type === "応援"
     ? buildWorkRecords(lastExtract.records, [], snapshot.data.employees, lastExtract.period, type,
-      { departments: departmentSupport, globalSupport: supportPatterns })
+      { departments: supportExclusions.departments || {}, globalSupport: supportExclusions.support || [] })
     : buildWorkRecords(lastExtract.records, numbers, snapshot.data.employees, lastExtract.period, type);
   const warnings = [];
   for (const item of matched.unmatchedEmployees) {

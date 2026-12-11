@@ -52,26 +52,38 @@ function sanitizeNumberList(value) {
 function sanitizeWipNumbers(raw) {
   const result = {};
   if (!raw || typeof raw !== "object") return result;
+  const support = [];
+  const departments = {};
+  function mergeSupport(entry) {
+    if (!entry || typeof entry !== "object") return;
+    for (const number of sanitizeNumberList(entry.support)) {
+      if (!support.includes(number)) support.push(number);
+    }
+    if (!entry.departments || typeof entry.departments !== "object") return;
+    for (const [department, departmentEntry] of Object.entries(entry.departments)) {
+      if (!departmentEntry || typeof departmentEntry !== "object") continue;
+      const list = sanitizeNumberList(departmentEntry.support);
+      if (!list.length) continue;
+      if (!Object.hasOwn(departments, department)) departments[department] = { support: [] };
+      for (const number of list) {
+        if (!departments[department].support.includes(number)) departments[department].support.push(number);
+      }
+    }
+  }
+  mergeSupport(raw.supportExclusions);
   for (const [key, value] of Object.entries(raw)) {
     const match = /^\d{4}-(\d{2})$/.exec(key);
     if (!match || Number(match[1]) < 1 || Number(match[1]) > 12) continue;
     const entry = typeof value === "string" ? { wip: value } : value;
     if (!entry || typeof entry !== "object") continue;
-    const sanitized = {};
-    for (const field of ["wip", "support"]) {
-      const list = sanitizeNumberList(entry[field]);
-      if (list.length) sanitized[field] = list;
-    }
-    if (entry.departments && typeof entry.departments === "object") {
-      const departments = {};
-      for (const [department, departmentEntry] of Object.entries(entry.departments)) {
-        if (!departmentEntry || typeof departmentEntry !== "object") continue;
-        const support = sanitizeNumberList(departmentEntry.support);
-        if (support.length) departments[department] = { support };
-      }
-      if (Object.keys(departments).length) sanitized.departments = departments;
-    }
-    if (Object.keys(sanitized).length) result[key] = sanitized;
+    const wip = sanitizeNumberList(entry.wip);
+    if (wip.length) result[key] = { wip };
+    mergeSupport(entry);
+  }
+  if (support.length || Object.keys(departments).length) {
+    result.supportExclusions = {};
+    if (support.length) result.supportExclusions.support = support;
+    if (Object.keys(departments).length) result.supportExclusions.departments = departments;
   }
   return result;
 }

@@ -45,11 +45,12 @@ function renderList(listId, field, numbers, department = null) {
 function renderLists() {
   const entry = allNumbers[$("period").value] || {};
   renderList("wip-list", "wip", entry.wip || []);
+  const supportEntry = allNumbers.supportExclusions || {};
   const department = $("support-department").value;
   if (department === "__common__") {
-    renderList("support-list", "support", entry.support || [], department);
+    renderList("support-list", "support", supportEntry.support || [], department);
   } else {
-    const departmentEntry = department ? (entry.departments?.[department] || {}) : {};
+    const departmentEntry = department ? (supportEntry.departments?.[department] || {}) : {};
     renderList("support-list", "support", departmentEntry.support || [], department);
   }
 }
