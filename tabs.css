@@ -1,0 +1,7 @@
+:root { font-family: "Yu Gothic UI", Meiryo, sans-serif; }
+* { box-sizing: border-box; }
+body { margin: 0; overflow: hidden; background: #0f2a42; }
+.tab-bar { display: flex; gap: 6px; height: 44px; padding: 8px 10px 0; }
+.tab-bar button { border: 1px solid #2c567c; border-bottom: none; border-radius: 6px 6px 0 0; background: #173a59; color: #b7d5e7; padding: 0 20px; font: inherit; font-size: 13px; cursor: pointer; }
+.tab-bar button:hover { background: #1d4a71; }
+.tab-bar button[aria-selected="true"] { background: #f1f5f9; color: #173a59; font-weight: bold; }

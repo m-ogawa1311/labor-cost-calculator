@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'">
+  <title>労務費計算</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="renderer.js"></script>
+</head>
+<body>
+  <header class="app-header">
+    <div><h1 id="app-title">労務費計算</h1><p>登録したデータから労務費を計算・出力します</p></div>
+  </header>
+  <main>
+    <nav id="tabs" class="tabs controls" role="tablist" aria-label="画面切替"></nav>
+    <div id="period-controls" class="period-controls toolbar controls" hidden>
+      <label>対象年 <select id="filter-year"></select></label>
+      <label>対象月 <select id="filter-month"></select></label>
+    </div>
+    <section id="registration-panel" class="panel controls" role="tabpanel">
+      <h2 id="registration-title">データ登録</h2>
+      <div class="toolbar">
+        <button id="template" type="button">CSVひな形</button>
+        <button id="import" type="button">CSV取込</button>
+      </div>
+      <p id="master-hint" class="hint">課・社員は「マスタ登録」タブで登録できます。</p>
+      <form id="record-form"><div id="fields" class="fields"></div><div class="toolbar"><button type="submit" class="primary">登録</button><button type="button" id="cancel-edit" hidden>編集を中止</button></div></form>
+      <p id="filter-message" class="hint" role="status" aria-live="polite"></p>
+      <div class="table-wrap"><table id="records"></table></div>
+      <section id="work-summary-panel" class="work-summary-panel" hidden>
+        <h3>課別・見積／工程番号別の合計時間</h3>
+        <div class="table-wrap"><table id="work-summary"></table></div>
+      </section>
+    </section>
+    <section id="report-panel" role="tabpanel" aria-labelledby="tab-report" hidden>
+      <div class="panel controls">
+        <h2 id="report-title">帳票出力</h2>
+        <form id="report-form" class="toolbar">
+          <button class="primary" type="submit">計算・プレビュー</button>
+          <button id="export" type="button" disabled>Excel出力</button>
+          <button id="print" type="button" disabled>印刷</button>
+        </form>
+        <p class="hint">月間就労時間と就労時間は「日報読込」タブで読み込んだ日報から自動計算します。見積・工程番号は「仕掛・応援番号登録」タブ、労務費は「労務費登録」タブで登録してください。内訳は個人別、一覧は見積・工程番号ごとの全課集計を出力します。支給額等は機微な情報です。保存先・出力先へのアクセスにご注意ください。</p>
+      </div>
+      <div id="report"></div>
+    </section>
+    <p id="status" role="status" aria-live="polite"></p>
+  </main>
+</body>
+</html>

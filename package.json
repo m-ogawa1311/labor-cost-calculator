@@ -1,0 +1,71 @@
+{
+  "name": "labor-cost-calculator",
+  "version": "1.7.7",
+  "description": "仕掛・応援労務費計算／日報就労時間抽出",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/*.test.cjs",
+    "build": "electron-builder --win portable nsis --x64 --publish never"
+  },
+  "dependencies": {
+    "csv-parse": "^7.0.2",
+    "exceljs": "^4.4.0"
+  },
+  "devDependencies": {
+    "electron": "45.3.1",
+    "electron-builder": "26.18.0"
+  },
+  "overrides": {
+    "uuid": "11.1.1",
+    "exceljs": {
+      "unzipper": "0.12.5"
+    }
+  },
+  "build": {
+    "appId": "jp.emtech.laborcost.calculator",
+    "productName": "仕掛・応援労務費計算",
+    "compression": "store",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "model.js",
+      "store.js",
+      "csv.js",
+      "excel-export.js",
+      "index.html",
+      "renderer.js",
+      "styles.css",
+      "parser.js",
+      "settings-store.js",
+      "wip-extract.js",
+      "extractor.html",
+      "extractor-renderer.js",
+      "extractor-preload.js",
+      "extractor.css",
+      "tabs.html",
+      "tabs-renderer.js",
+      "tabs-preload.js",
+      "tabs.css",
+      "numbers.html",
+      "numbers-renderer.js",
+      "numbers-preload.js"
+    ],
+    "win": {
+      "signAndEditExecutable": false
+    },
+    "portable": {
+      "artifactName": "labor-cost-calculator-${version}-portable.${ext}"
+    },
+    "nsis": {
+      "artifactName": "labor-cost-calculator-${version}-setup.${ext}",
+      "createDesktopShortcut": false,
+      "createStartMenuShortcut": false,
+      "include": "build/installer.nsh"
+    }
+  }
+}

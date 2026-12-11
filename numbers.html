@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'">
+  <title>仕掛・応援番号登録</title>
+  <link rel="stylesheet" href="extractor.css">
+  <script defer src="numbers-renderer.js"></script>
+</head>
+<body>
+  <header class="app-header">
+    <div>
+      <p class="eyebrow">NUMBER REGISTRY</p>
+      <h1>仕掛・応援番号登録</h1>
+      <p>対象年月ごとに、仕掛・応援の見積・工程番号を登録します。</p>
+    </div>
+  </header>
+  <main>
+    <section class="panel controls">
+      <div class="toolbar">
+        <label for="period">対象年月</label>
+        <input id="period" type="month" required>
+      </div>
+      <p class="hint">対象年月ごとに、仕掛・応援の見積・工程番号を1件ずつ登録します。「応援の見積・工程番号を除外する番号」では、課別または全課共通を選んで登録できます。漢字1～2文字は先頭一致、アルファベット1文字単独は同じアルファベット＋数値3～4桁のワイルドカード、数値4桁またはアルファベット＋数値は完全一致で判定し、一致した番号は応援集計から除外します。仕掛番号は応援集計に使用しません。</p>
+    </section>
+    <section class="panel numbers-grid">
+      <div>
+        <h2>仕掛の見積・工程番号</h2>
+        <form id="wip-form" class="toolbar">
+          <input id="wip-input" maxlength="20" placeholder="例: 1234567" aria-label="仕掛の見積・工程番号">
+          <button class="primary" type="submit">登録</button>
+        </form>
+        <ul id="wip-list" class="number-list" aria-label="仕掛の登録済み番号"></ul>
+      </div>
+      <div>
+        <h2>応援の見積・工程番号を除外する番号</h2>
+        <label for="support-department">課</label>
+        <select id="support-department" aria-label="応援番号の課"></select>
+        <form id="support-form" class="toolbar">
+          <input id="support-input" maxlength="20" placeholder="例: 機、1234、A、A123、A1234" aria-label="応援の見積・工程番号">
+          <button class="primary" type="submit">登録</button>
+        </form>
+        <ul id="support-list" class="number-list" aria-label="応援の登録済み番号"></ul>
+      </div>
+    </section>
+    <p id="status" role="status" aria-live="polite"></p>
+  </main>
+</body>
+</html>

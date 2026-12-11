@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'">
+  <title>日報読込</title>
+  <link rel="stylesheet" href="extractor.css">
+  <script defer src="extractor-renderer.js"></script>
+</head>
+<body>
+  <header class="app-header">
+    <div>
+      <p class="eyebrow">DAILY REPORT DATA</p>
+      <h1>日報読込</h1>
+      <p>課ごとにExcelファイルと抽出範囲を設定し、社員別の就労時間を読み込みます。</p>
+    </div>
+  </header>
+  <main>
+    <section class="panel controls">
+      <div class="toolbar">
+        <label for="period">対象年月</label>
+        <input id="period" type="month" required>
+        <button id="load-reports" class="primary" type="button">選択したExcelを読み込み</button>
+        <button id="save-csv" type="button" disabled>CSV保存</button>
+      </div>
+      <p class="hint">課ごとに .xlsx / .xlsm ファイルを指定してください。終了行を空欄にすると各シートの最終行まで読み込みます。</p>
+    </section>
+
+    <section class="panel">
+      <h2>課別のファイル・範囲設定</h2>
+      <p class="hint">列はExcelの列記号で指定します。時間列は「O:S」または「O,P,Q」のように入力できます。</p>
+      <div class="config-scroll">
+        <table class="config-table">
+          <thead>
+            <tr>
+              <th>課</th><th>日報Excel</th><th>開始行</th><th>終了行</th><th>社員名行</th>
+              <th>見積・番号列</th><th>工程No.列</th><th>作業内容列</th><th>作業場所列</th>
+              <th>諸手当列</th><th>時間列</th>
+            </tr>
+          </thead>
+          <tbody id="department-settings"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <p id="status" role="status" aria-live="polite"></p>
+    <section id="summary" class="summary-grid" hidden>
+      <div class="summary-card"><span>対象年月</span><strong id="summary-period"></strong></div>
+      <div class="summary-card"><span>読み込み日報</span><strong id="summary-files"></strong></div>
+      <div class="summary-card"><span>抽出データ</span><strong id="summary-records"></strong></div>
+      <div class="summary-card"><span>読み込みエラー</span><strong id="summary-errors"></strong></div>
+    </section>
+
+    <section id="results-panel" class="panel" hidden>
+      <div class="results-heading">
+        <div>
+          <h2>読み込んだデータ</h2>
+          <p id="loaded-departments" class="hint"></p>
+        </div>
+        <div class="filters">
+          <label for="search">検索</label>
+          <input id="search" type="search" placeholder="社員・番号・作業内容">
+        </div>
+      </div>
+      <div id="department-tabs" class="department-tabs" role="group" aria-label="課別表示"></div>
+      <ul id="warnings" class="warnings" hidden></ul>
+      <div class="totals-panel">
+        <h3>課・社員別の合計時間</h3>
+        <div class="totals-wrap">
+          <table>
+            <thead>
+              <tr><th>課</th><th>社員</th><th>合計時間</th></tr>
+            </thead>
+            <tbody id="totals"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>日付</th><th>課</th><th>社員</th><th>見積・工程番号</th>
+              <th>工程No.</th><th>作業内容</th><th>作業場所</th><th>諸手当</th>
+              <th>時間</th><th>日報・行</th>
+            </tr>
+          </thead>
+          <tbody id="records"></tbody>
+        </table>
+      </div>
+      <div class="pagination">
+        <span id="page-info"></span>
+        <div class="toolbar">
+          <button id="previous-page" type="button" disabled>前へ</button>
+          <button id="next-page" type="button" disabled>次へ</button>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
