@@ -1,13 +1,13 @@
 {
   "name": "labor-cost-calculator",
-  "version": "1.7.8",
+  "version": "1.7.9",
   "description": "仕掛・応援労務費計算／日報就労時間抽出",
   "private": true,
   "main": "main.js",
   "scripts": {
     "start": "electron .",
     "test": "node --test test/*.test.cjs",
-    "build": "electron-builder --win portable nsis --x64 --publish never"
+    "build": "electron-builder --win nsis --x64 --publish never"
   },
   "dependencies": {
     "csv-parse": "^7.0.2",
@@ -26,7 +26,7 @@
   "build": {
     "appId": "jp.emtech.laborcost.calculator",
     "productName": "仕掛・応援労務費計算",
-    "compression": "store",
+    "compression": "normal",
     "directories": {
       "output": "release"
     },
@@ -58,11 +58,9 @@
     "win": {
       "signAndEditExecutable": false
     },
-    "portable": {
-      "artifactName": "labor-cost-calculator-${version}-portable.${ext}"
-    },
     "nsis": {
       "artifactName": "labor-cost-calculator-${version}-setup.${ext}",
+      "differentialPackage": false,
       "createDesktopShortcut": false,
       "createStartMenuShortcut": false,
       "include": "build/installer.nsh"
